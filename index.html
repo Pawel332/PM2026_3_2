@@ -29,6 +29,15 @@
       <hr style="margin: 10px 0" />
       <button id="noaaStations">Pobierz stacje NOAA (/stations)</button>
       <button id="noaaDatasets">Pobierz zestawy danych NOAA (/datasets)</button>
+      <hr style="margin: 10px 0" />
+      <div>
+        <strong>Pobierz dane pomiarowe (/data) z parametrami:</strong><br /><br />
+        <label>Dataset ID: <input type="text" id="datasetIdInput" value="GHCND" /></label>
+        <label>Location ID: <input type="text" id="locationIdInput" value="ZIP:28801" /></label>
+        <label>Start Date: <input type="date" id="startDateInput" value="2010-05-01" /></label>
+        <label>End Date: <input type="date" id="endDateInput" value="2010-05-01" /></label>
+        <button id="noaaData">Pobierz dane (/data)</button>
+      </div>
     </div>
 
     <div id="answer" style="margin-top: 15px"></div>

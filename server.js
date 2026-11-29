@@ -12,7 +12,9 @@ const mimeTypes = {
 };
 
 const server = http.createServer(async (req, res) => {
-  if (req.url === "/api/noaa-stations") {
+  const [pathname, queryString] = req.url.split("?");
+
+  if (pathname === "/api/noaa-stations") {
     try {
       const token = req.headers["token"] || "";
       const response = await fetch(
@@ -31,7 +33,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url === "/api/noaa-datasets") {
+  if (pathname === "/api/noaa-datasets") {
     try {
       const token = req.headers["token"] || "";
       const response = await fetch(
@@ -50,7 +52,27 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  let filePath = req.url === "/" ? "/index.html" : req.url.split("?")[0];
+  if (pathname === "/api/noaa-data") {
+    try {
+      const token = req.headers["token"] || "";
+      const targetUrl = queryString
+        ? `https://www.ncei.noaa.gov/cdo-web/api/v2/data?${queryString}`
+        : "https://www.ncei.noaa.gov/cdo-web/api/v2/data";
+
+      const response = await fetch(targetUrl, {
+        headers: { token: token },
+      });
+      const data = await response.text();
+      res.writeHead(response.status, { "Content-Type": "application/json" });
+      res.end(data);
+    } catch (error) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: error.message }));
+    }
+    return;
+  }
+
+  let filePath = pathname === "/" ? "/index.html" : pathname;
   const fullPath = path.join(__dirname, filePath);
   const ext = path.extname(fullPath);
 

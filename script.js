@@ -6,7 +6,14 @@
   const cw4 = document.getElementById("cw4");
   const noaaStations = document.getElementById("noaaStations");
   const noaaDatasets = document.getElementById("noaaDatasets");
+  const noaaData = document.getElementById("noaaData");
+
   const countryInput = document.getElementById("countryInput");
+  const datasetIdInput = document.getElementById("datasetIdInput");
+  const locationIdInput = document.getElementById("locationIdInput");
+  const startDateInput = document.getElementById("startDateInput");
+  const endDateInput = document.getElementById("endDateInput");
+
   const answer = document.getElementById("answer");
   const pops = document.getElementById("pop");
   const lista = document.getElementById("lista");
@@ -229,7 +236,6 @@
         return response.json();
       })
       .then((data) => {
-        console.log("Pobrane stacje NOAA:", data);
         const stations = data.results || [];
 
         if (stations.length === 0) {
@@ -251,32 +257,20 @@
         `;
 
         stations.forEach((station) => {
-          const id = station.id || "Brak danych";
-          const name = station.name || "Brak danych";
-          const latitude =
-            station.latitude !== undefined ? station.latitude : "Brak danych";
-          const longitude =
-            station.longitude !== undefined ? station.longitude : "Brak danych";
-
           html += `
             <tr>
-              <td>${id}</td>
-              <td>${name}</td>
-              <td>${latitude}</td>
-              <td>${longitude}</td>
+              <td>${station.id || "Brak danych"}</td>
+              <td>${station.name || "Brak danych"}</td>
+              <td>${station.latitude !== undefined ? station.latitude : "Brak danych"}</td>
+              <td>${station.longitude !== undefined ? station.longitude : "Brak danych"}</td>
             </tr>
           `;
         });
 
-        html += `
-            </tbody>
-          </table>
-        `;
-
+        html += `</tbody></table>`;
         answer.innerHTML = html;
       })
       .catch((error) => {
-        console.error("Wystąpił błąd NOAA:", error);
         answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
       })
       .finally(() => {
@@ -309,7 +303,6 @@
         return response.json();
       })
       .then((data) => {
-        console.log("Pobrane zestawy danych NOAA:", data);
         const datasets = data.results || [];
 
         if (datasets.length === 0) {
@@ -332,35 +325,110 @@
         `;
 
         datasets.forEach((dataset) => {
-          const id = dataset.id || "Brak danych";
-          const name = dataset.name || "Brak danych";
-          const minDate = dataset.mindate || "Brak danych";
-          const maxDate = dataset.maxdate || "Brak danych";
-          const coverage =
-            dataset.datacoverage !== undefined
-              ? dataset.datacoverage
-              : "Brak danych";
-
           html += `
             <tr>
-              <td>${id}</td>
-              <td>${name}</td>
-              <td>${minDate}</td>
-              <td>${maxDate}</td>
-              <td>${coverage}</td>
+              <td>${dataset.id || "Brak danych"}</td>
+              <td>${dataset.name || "Brak danych"}</td>
+              <td>${dataset.mindate || "Brak danych"}</td>
+              <td>${dataset.maxdate || "Brak danych"}</td>
+              <td>${dataset.datacoverage !== undefined ? dataset.datacoverage : "Brak danych"}</td>
             </tr>
           `;
         });
 
-        html += `
-            </tbody>
-          </table>
-        `;
-
+        html += `</tbody></table>`;
         answer.innerHTML = html;
       })
       .catch((error) => {
-        console.error("Wystąpił błąd NOAA (/datasets):", error);
+        answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
+      })
+      .finally(() => {
+        pops.style.display = "none";
+      });
+  });
+
+  noaaData.addEventListener("click", function () {
+    if (!noaaToken || noaaToken === "TUTAJ_WKLEJ_SWOJ_TOKEN_NOAA") {
+      answer.innerHTML =
+        "<p style='color: red;'>Błąd: Uzupełnij swój token NOAA w pliku env.js!</p>";
+      return;
+    }
+
+    const datasetid = datasetIdInput.value.trim();
+    const locationid = locationIdInput.value.trim();
+    const startdate = startDateInput.value.trim();
+    const enddate = endDateInput.value.trim();
+
+    if (!datasetid || !startdate || !enddate) {
+      answer.innerHTML =
+        "<p style='color: red;'>Podaj co najmniej Dataset ID, Start Date oraz End Date!</p>";
+      return;
+    }
+
+    const params = new URLSearchParams();
+    params.append("datasetid", datasetid);
+    if (locationid) params.append("locationid", locationid);
+    params.append("startdate", startdate);
+    params.append("enddate", enddate);
+
+    pops.style.display = "flex";
+    answer.innerHTML = "";
+
+    fetch(`/api/noaa-data?${params.toString()}`, {
+      method: "GET",
+      headers: {
+        token: noaaToken,
+      },
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Błąd HTTP: ${response.status} (${response.statusText})`,
+          );
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log("Pobrane dane pomiarowe NOAA (/data):", data);
+        const results = data.results || [];
+
+        if (results.length === 0) {
+          answer.innerHTML =
+            "<p>Brak pomiarów dla podanych parametrów zapytania.</p>";
+          return;
+        }
+
+        let html = `
+          <table border="1" style="width: 100%; text-align: left; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+              <tr style="background-color: #f2f2f2;">
+                <th>Date</th>
+                <th>Datatype</th>
+                <th>Station</th>
+                <th>Value</th>
+                <th>Attributes</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        results.forEach((item) => {
+          html += `
+            <tr>
+              <td>${item.date || "Brak danych"}</td>
+              <td>${item.datatype || "Brak danych"}</td>
+              <td>${item.station || "Brak danych"}</td>
+              <td>${item.value !== undefined ? item.value : "Brak danych"}</td>
+              <td>${item.attributes || "-"}</td>
+            </tr>
+          `;
+        });
+
+        html += `</tbody></table>`;
+        answer.innerHTML = html;
+      })
+      .catch((error) => {
+        console.error("Wystąpił błąd NOAA (/data):", error);
         answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
       })
       .finally(() => {
