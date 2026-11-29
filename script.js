@@ -4,11 +4,14 @@
   const cw2 = document.getElementById("cw2");
   const cw3 = document.getElementById("cw3");
   const cw4 = document.getElementById("cw4");
+  const noaaStations = document.getElementById("noaaStations");
   const countryInput = document.getElementById("countryInput");
   const answer = document.getElementById("answer");
   const pops = document.getElementById("pop");
   const lista = document.getElementById("lista");
-  let getPhrase = secretPhrase();
+
+  let getPhrase = typeof secretPhrase === "function" ? secretPhrase() : "";
+  let noaaToken = typeof getNoaaToken === "function" ? getNoaaToken() : "";
 
   example.addEventListener("click", function () {
     fetch("https://jsonplaceholder.typicode.com/posts")
@@ -117,6 +120,7 @@
       answer.innerHTML = "<p style='color: red;'>Wprowadź nazwę państwa!</p>";
       return;
     }
+    pops.style.display = "flex";
     fetch(
       `https://api.restcountries.com/countries/v5?q=${encodeURIComponent(query)}`,
       {
@@ -192,6 +196,86 @@
       })
       .catch((error) => {
         console.error("Wystąpił błąd:", error);
+        answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
+      })
+      .finally(() => {
+        pops.style.display = "none";
+      });
+  });
+
+  noaaStations.addEventListener("click", function () {
+    if (!noaaToken || noaaToken === "TUTAJ_WKLEJ_SWOJ_TOKEN_NOAA") {
+      answer.innerHTML =
+        "<p style='color: red;'>Błąd: Uzupełnij swój token NOAA w pliku env.js!</p>";
+      return;
+    }
+
+    pops.style.display = "flex";
+    answer.innerHTML = "";
+
+    fetch("/api/noaa-stations", {
+      method: "GET",
+      headers: {
+        token: noaaToken,
+      },
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Błąd HTTP: ${response.status} (${response.statusText})`,
+          );
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log("Pobrane stacje NOAA:", data);
+        const stations = data.results || [];
+
+        if (stations.length === 0) {
+          answer.innerHTML = "<p>Brak stacji do wyświetlenia.</p>";
+          return;
+        }
+
+        let html = `
+          <table border="1" style="width: 100%; text-align: left; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+              <tr style="background-color: #f2f2f2;">
+                <th>Station ID</th>
+                <th>Name</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        stations.forEach((station) => {
+          const id = station.id || "Brak danych";
+          const name = station.name || "Brak danych";
+          const latitude =
+            station.latitude !== undefined ? station.latitude : "Brak danych";
+          const longitude =
+            station.longitude !== undefined ? station.longitude : "Brak danych";
+
+          html += `
+            <tr>
+              <td>${id}</td>
+              <td>${name}</td>
+              <td>${latitude}</td>
+              <td>${longitude}</td>
+            </tr>
+          `;
+        });
+
+        html += `
+            </tbody>
+          </table>
+        `;
+
+        answer.innerHTML = html;
+      })
+      .catch((error) => {
+        console.error("Wystąpił błąd NOAA:", error);
         answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
       })
       .finally(() => {
