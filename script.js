@@ -5,6 +5,7 @@
   const cw3 = document.getElementById("cw3");
   const cw4 = document.getElementById("cw4");
   const noaaStations = document.getElementById("noaaStations");
+  const noaaDatasets = document.getElementById("noaaDatasets");
   const countryInput = document.getElementById("countryInput");
   const answer = document.getElementById("answer");
   const pops = document.getElementById("pop");
@@ -276,6 +277,90 @@
       })
       .catch((error) => {
         console.error("Wystąpił błąd NOAA:", error);
+        answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
+      })
+      .finally(() => {
+        pops.style.display = "none";
+      });
+  });
+
+  noaaDatasets.addEventListener("click", function () {
+    if (!noaaToken || noaaToken === "TUTAJ_WKLEJ_SWOJ_TOKEN_NOAA") {
+      answer.innerHTML =
+        "<p style='color: red;'>Błąd: Uzupełnij swój token NOAA w pliku env.js!</p>";
+      return;
+    }
+
+    pops.style.display = "flex";
+    answer.innerHTML = "";
+
+    fetch("/api/noaa-datasets", {
+      method: "GET",
+      headers: {
+        token: noaaToken,
+      },
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Błąd HTTP: ${response.status} (${response.statusText})`,
+          );
+        }
+        return response.json();
+      })
+      .then((data) => {
+        console.log("Pobrane zestawy danych NOAA:", data);
+        const datasets = data.results || [];
+
+        if (datasets.length === 0) {
+          answer.innerHTML = "<p>Brak zestawów danych do wyświetlenia.</p>";
+          return;
+        }
+
+        let html = `
+          <table border="1" style="width: 100%; text-align: left; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+              <tr style="background-color: #f2f2f2;">
+                <th>Dataset ID</th>
+                <th>Name</th>
+                <th>Min Date</th>
+                <th>Max Date</th>
+                <th>Data Coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        datasets.forEach((dataset) => {
+          const id = dataset.id || "Brak danych";
+          const name = dataset.name || "Brak danych";
+          const minDate = dataset.mindate || "Brak danych";
+          const maxDate = dataset.maxdate || "Brak danych";
+          const coverage =
+            dataset.datacoverage !== undefined
+              ? dataset.datacoverage
+              : "Brak danych";
+
+          html += `
+            <tr>
+              <td>${id}</td>
+              <td>${name}</td>
+              <td>${minDate}</td>
+              <td>${maxDate}</td>
+              <td>${coverage}</td>
+            </tr>
+          `;
+        });
+
+        html += `
+            </tbody>
+          </table>
+        `;
+
+        answer.innerHTML = html;
+      })
+      .catch((error) => {
+        console.error("Wystąpił błąd NOAA (/datasets):", error);
         answer.innerHTML = `<p style="color: red;">Wystąpił błąd podczas pobierania danych: ${error.message}</p>`;
       })
       .finally(() => {
